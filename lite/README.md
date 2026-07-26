@@ -2,6 +2,9 @@
 
 A zero-dependency, read-only web viewer for local Codex JSONL sessions.
 
+The parsed view includes turns, nested tool calls, structured web-search results, and a collapsed
+initial-metadata section for session instructions and injected context.
+
 Requirements: Node.js 20 or newer. No `npm install`, Rust, Tauri, WebKit, or Docker.
 
 ```bash
