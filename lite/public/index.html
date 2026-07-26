@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="codex-trace-token" content="__CODEX_TRACE_TOKEN__" />
+    <title>Codex Trace Lite</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Codex Trace <span>Lite</span></h1>
+      <div id="status">Loading sessions…</div>
+    </header>
+    <main>
+      <aside>
+        <input id="session-search" type="search" placeholder="Filter sessions…" />
+        <div id="sessions"></div>
+      </aside>
+      <section id="viewer">
+        <div class="empty">Choose a session from the left.</div>
+      </section>
+    </main>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

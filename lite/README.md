@@ -1,0 +1,21 @@
+# Codex Trace Lite
+
+A zero-dependency, read-only web viewer for local Codex JSONL sessions.
+
+Requirements: Node.js 20 or newer. No `npm install`, Rust, Tauri, WebKit, or Docker.
+
+```bash
+node lite/server.mjs
+```
+
+Then open `http://127.0.0.1:11425`.
+
+Options:
+
+```bash
+node lite/server.mjs --port 8080
+node lite/server.mjs --sessions-dir /path/to/.codex/sessions
+```
+
+The server binds only to `127.0.0.1`, accepts only `GET` requests, confines file access to the
+configured sessions directory, and requires a random per-launch token for API requests.
