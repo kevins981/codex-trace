@@ -14,7 +14,17 @@
     </header>
     <main>
       <aside>
-        <input id="session-search" type="search" placeholder="Filter sessions…" />
+        <div class="session-controls">
+          <input id="session-search" type="search" placeholder="Filter sessions…" />
+          <button
+            id="refresh-sessions"
+            type="button"
+            aria-label="Refresh sessions"
+            title="Refresh sessions"
+          >
+            ↻
+          </button>
+        </div>
         <div id="sessions"></div>
       </aside>
       <section id="viewer">

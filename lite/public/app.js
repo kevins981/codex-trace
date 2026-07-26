@@ -2,6 +2,7 @@ const token = document.querySelector('meta[name="codex-trace-token"]').content
 const sessionsElement = document.querySelector("#sessions")
 const viewerElement = document.querySelector("#viewer")
 const searchElement = document.querySelector("#session-search")
+const refreshElement = document.querySelector("#refresh-sessions")
 const statusElement = document.querySelector("#status")
 
 let sessions = []
@@ -55,6 +56,31 @@ function renderSessions() {
     )
     button.addEventListener("click", () => loadSession(session.id))
     sessionsElement.append(button)
+  }
+}
+
+async function refreshSessions({ showViewerError = false } = {}) {
+  const scrollTop = sessionsElement.scrollTop
+  refreshElement.disabled = true
+  refreshElement.classList.add("refreshing")
+  refreshElement.setAttribute("aria-busy", "true")
+  statusElement.textContent = "Refreshing sessions…"
+
+  try {
+    const result = await api("/api/sessions")
+    sessions = result.sessions
+    renderSessions()
+    sessionsElement.scrollTop = scrollTop
+    statusElement.textContent = `${sessions.length} sessions · localhost only`
+  } catch (error) {
+    statusElement.textContent = "Failed to refresh sessions"
+    if (showViewerError) {
+      viewerElement.replaceChildren(element("div", "error", error.message))
+    }
+  } finally {
+    refreshElement.disabled = false
+    refreshElement.classList.remove("refreshing")
+    refreshElement.removeAttribute("aria-busy")
   }
 }
 
@@ -303,13 +329,6 @@ async function loadRaw(id, offset) {
 }
 
 searchElement.addEventListener("input", renderSessions)
+refreshElement.addEventListener("click", () => refreshSessions())
 
-try {
-  const result = await api("/api/sessions")
-  sessions = result.sessions
-  statusElement.textContent = `${sessions.length} sessions · localhost only`
-  renderSessions()
-} catch (error) {
-  statusElement.textContent = "Failed to load"
-  viewerElement.replaceChildren(element("div", "error", error.message))
-}
+await refreshSessions({ showViewerError: true })
