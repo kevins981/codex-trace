@@ -76,4 +76,8 @@ test("viewer includes the sidebar session refresh control", async (context) => {
   assert.equal(response.status, 200)
   assert.match(html, /id="refresh-sessions"/)
   assert.match(html, /aria-label="Refresh sessions"/)
+
+  const searchModule = await fetch(`http://127.0.0.1:${port}/search.js`)
+  assert.equal(searchModule.status, 200)
+  assert.match(await searchModule.text(), /findOccurrences/)
 })

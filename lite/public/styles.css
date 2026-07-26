@@ -182,6 +182,74 @@ aside {
   white-space: nowrap;
 }
 
+.viewer-actions,
+.trace-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.trace-search {
+  min-width: 0;
+  padding: 3px;
+  border: 1px solid #303640;
+  border-radius: 6px;
+  background: #141920;
+}
+
+.trace-search-input {
+  width: clamp(140px, 20vw, 230px);
+  min-width: 0;
+  padding: 4px 6px;
+  border: 0;
+  outline: 0;
+  color: inherit;
+  background: transparent;
+}
+
+.trace-search-input:focus {
+  box-shadow: inset 0 -1px #55cf82;
+}
+
+.trace-search-status {
+  min-width: 46px;
+  color: #8995a4;
+  font-size: 10px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.trace-search button {
+  width: 25px;
+  height: 25px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  color: #a7b1bf;
+  background: transparent;
+  cursor: pointer;
+}
+
+.trace-search button:hover:not(:disabled) {
+  color: #72e59b;
+  background: #252b33;
+}
+
+.trace-search button:disabled {
+  cursor: default;
+  opacity: 0.35;
+}
+
+::highlight(trace-search-results) {
+  color: #101319;
+  background: #c8a84c;
+}
+
+::highlight(trace-search-current) {
+  color: #101319;
+  background: #ffdf70;
+}
+
 button {
   color: inherit;
 }

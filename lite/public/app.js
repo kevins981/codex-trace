@@ -1,3 +1,5 @@
+import { findOccurrences } from "./search.js"
+
 const token = document.querySelector('meta[name="codex-trace-token"]').content
 const sessionsElement = document.querySelector("#sessions")
 const viewerElement = document.querySelector("#viewer")
@@ -8,6 +10,9 @@ const statusElement = document.querySelector("#status")
 let sessions = []
 let selectedId = ""
 let rawOffset = 0
+let traceSearchRanges = []
+let traceSearchIndex = -1
+let traceSearchDetailsState = null
 
 async function api(path) {
   const response = await fetch(path, {
@@ -23,6 +28,173 @@ function element(tag, className, text) {
   if (className) node.className = className
   if (text !== undefined) node.textContent = text
   return node
+}
+
+function removeTraceHighlights() {
+  if (!globalThis.CSS?.highlights) return
+  CSS.highlights.delete("trace-search-results")
+  CSS.highlights.delete("trace-search-current")
+}
+
+function restoreTraceDetails() {
+  if (!traceSearchDetailsState) return
+  for (const [details, wasOpen] of traceSearchDetailsState) {
+    if (details.isConnected) details.open = wasOpen
+  }
+}
+
+function resetTraceSearch({ restoreDetails = true } = {}) {
+  if (restoreDetails) restoreTraceDetails()
+  removeTraceHighlights()
+  traceSearchRanges = []
+  traceSearchIndex = -1
+  traceSearchDetailsState = null
+}
+
+function textNodesInTrace() {
+  const nodes = []
+  const walker = document.createTreeWalker(
+    viewerElement,
+    NodeFilter.SHOW_TEXT,
+    {
+      acceptNode(node) {
+        if (!node.nodeValue) return NodeFilter.FILTER_REJECT
+        const parent = node.parentElement
+        if (!parent || parent.closest(".viewer-toolbar")) {
+          return NodeFilter.FILTER_REJECT
+        }
+        return NodeFilter.FILTER_ACCEPT
+      },
+    },
+  )
+  while (walker.nextNode()) nodes.push(walker.currentNode)
+  return nodes
+}
+
+function expandRangeAncestors(range) {
+  let details = range.startContainer.parentElement?.closest("details")
+  while (details) {
+    details.open = true
+    details = details.parentElement?.closest("details")
+  }
+}
+
+function updateTraceSearchStatus(search, count) {
+  const status = search.querySelector(".trace-search-status")
+  const previous = search.querySelector(".trace-search-previous")
+  const next = search.querySelector(".trace-search-next")
+  status.textContent =
+    count === 0 ? "0 / 0" : `${traceSearchIndex + 1} / ${count}`
+  previous.disabled = count === 0
+  next.disabled = count === 0
+}
+
+function showCurrentTraceMatch(search, shouldScroll = true) {
+  removeTraceHighlights()
+  if (globalThis.CSS?.highlights && traceSearchRanges.length) {
+    CSS.highlights.set(
+      "trace-search-results",
+      new Highlight(...traceSearchRanges),
+    )
+    CSS.highlights.set(
+      "trace-search-current",
+      new Highlight(traceSearchRanges[traceSearchIndex]),
+    )
+  }
+  updateTraceSearchStatus(search, traceSearchRanges.length)
+  if (!shouldScroll || traceSearchIndex < 0) return
+
+  const range = traceSearchRanges[traceSearchIndex]
+  const match = range.getBoundingClientRect()
+  const viewport = viewerElement.getBoundingClientRect()
+  viewerElement.scrollTop +=
+    match.top - viewport.top - viewport.height / 2 + match.height / 2
+}
+
+function searchCurrentTrace(search, query) {
+  restoreTraceDetails()
+  removeTraceHighlights()
+  traceSearchRanges = []
+  traceSearchIndex = -1
+
+  if (!query) {
+    traceSearchDetailsState = null
+    updateTraceSearchStatus(search, 0)
+    return
+  }
+
+  traceSearchDetailsState ??= new Map(
+    Array.from(viewerElement.querySelectorAll("details"), (details) => [
+      details,
+      details.open,
+    ]),
+  )
+
+  for (const node of textNodesInTrace()) {
+    for (const occurrence of findOccurrences(node.nodeValue, query)) {
+      const range = document.createRange()
+      range.setStart(node, occurrence.index)
+      range.setEnd(node, occurrence.index + occurrence.length)
+      traceSearchRanges.push(range)
+      expandRangeAncestors(range)
+    }
+  }
+
+  if (traceSearchRanges.length) traceSearchIndex = 0
+  showCurrentTraceMatch(search)
+}
+
+function moveTraceSearch(search, offset) {
+  if (!traceSearchRanges.length) return
+  traceSearchIndex =
+    (traceSearchIndex + offset + traceSearchRanges.length) %
+    traceSearchRanges.length
+  showCurrentTraceMatch(search)
+}
+
+function createTraceSearch() {
+  const search = element("div", "trace-search")
+  const input = element("input", "trace-search-input")
+  input.type = "search"
+  input.placeholder = "Find in trace…"
+  input.setAttribute("aria-label", "Find in current trace")
+  input.title = "Find in current trace (Ctrl/Cmd+F)"
+
+  const status = element("span", "trace-search-status", "0 / 0")
+  const previous = element("button", "trace-search-previous", "↑")
+  previous.type = "button"
+  previous.title = "Previous match (Shift+Enter)"
+  previous.setAttribute("aria-label", "Previous match")
+  previous.disabled = true
+  const next = element("button", "trace-search-next", "↓")
+  next.type = "button"
+  next.title = "Next match (Enter)"
+  next.setAttribute("aria-label", "Next match")
+  next.disabled = true
+
+  input.addEventListener("input", () => searchCurrentTrace(search, input.value))
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault()
+      moveTraceSearch(search, event.shiftKey ? -1 : 1)
+    } else if (event.key === "Escape") {
+      input.value = ""
+      searchCurrentTrace(search, "")
+      input.blur()
+    }
+  })
+  previous.addEventListener("click", () => moveTraceSearch(search, -1))
+  next.addEventListener("click", () => moveTraceSearch(search, 1))
+  search.append(input, status, previous, next)
+  return search
+}
+
+function createViewerActions(toggleLabel, toggleHandler) {
+  const actions = element("div", "viewer-actions")
+  const toggle = element("button", "raw-button", toggleLabel)
+  toggle.addEventListener("click", toggleHandler)
+  actions.append(createTraceSearch(), toggle)
+  return actions
 }
 
 function formatBytes(bytes) {
@@ -236,6 +408,7 @@ function renderTurn(turn, index) {
 }
 
 async function loadSession(id) {
+  resetTraceSearch({ restoreDetails: false })
   selectedId = id
   rawOffset = 0
   renderSessions()
@@ -253,9 +426,10 @@ async function loadSession(id) {
         `${session.turns.length} turns · ${session.lineCount} JSONL records`,
       ),
     )
-    const rawButton = element("button", "raw-button", "Raw events")
-    rawButton.addEventListener("click", () => loadRaw(id, 0))
-    toolbar.append(title, rawButton)
+    toolbar.append(
+      title,
+      createViewerActions("Raw events", () => loadRaw(id, 0)),
+    )
     fragment.append(toolbar)
     if (session.initialContext?.length) {
       fragment.append(
@@ -277,6 +451,7 @@ async function loadSession(id) {
 }
 
 async function loadRaw(id, offset) {
+  resetTraceSearch({ restoreDetails: false })
   viewerElement.replaceChildren(element("div", "empty", "Loading raw events…"))
   try {
     const page = await api(
@@ -290,9 +465,10 @@ async function loadRaw(id, offset) {
       element("h2", "", "Raw JSONL events"),
       element("small", "", `After line ${offset}`),
     )
-    const turnsButton = element("button", "raw-button", "Parsed turns")
-    turnsButton.addEventListener("click", () => loadSession(id))
-    toolbar.append(title, turnsButton)
+    toolbar.append(
+      title,
+      createViewerActions("Parsed turns", () => loadSession(id)),
+    )
     fragment.append(toolbar)
     for (const event of page.events) {
       const details = element("details", "raw-event")
@@ -330,5 +506,15 @@ async function loadRaw(id, offset) {
 
 searchElement.addEventListener("input", renderSessions)
 refreshElement.addEventListener("click", () => refreshSessions())
+document.addEventListener("keydown", (event) => {
+  if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "f") {
+    return
+  }
+  const input = viewerElement.querySelector(".trace-search-input")
+  if (!input) return
+  event.preventDefault()
+  input.focus()
+  input.select()
+})
 
 await refreshSessions({ showViewerError: true })
