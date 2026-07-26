@@ -353,8 +353,23 @@ button {
 
 .turn-heading {
   justify-content: flex-start;
+  min-width: 0;
   padding: 9px 13px;
+  border-bottom: 0;
+}
+
+.turn[open] > .turn-heading {
   border-bottom: 1px solid #252a31;
+}
+
+.turn-snippet {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  color: #b8c1cc;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .turn-number,
@@ -383,9 +398,9 @@ button {
 }
 
 .duration {
-  margin-left: auto;
   color: #788495;
   font-size: 11px;
+  white-space: nowrap;
 }
 
 .block,

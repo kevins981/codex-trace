@@ -1,3 +1,4 @@
+import { turnSnippet } from "./display.js"
 import { findOccurrences } from "./search.js"
 
 const token = document.querySelector('meta[name="codex-trace-token"]').content
@@ -60,7 +61,10 @@ function textNodesInTrace() {
       acceptNode(node) {
         if (!node.nodeValue) return NodeFilter.FILTER_REJECT
         const parent = node.parentElement
-        if (!parent || parent.closest(".viewer-toolbar")) {
+        if (
+          !parent ||
+          parent.closest(".viewer-toolbar, [data-trace-search-exclude]")
+        ) {
           return NodeFilter.FILTER_REJECT
         }
         return NodeFilter.FILTER_ACCEPT
@@ -379,32 +383,36 @@ function renderInitialContext(items, suppliedSummary) {
 }
 
 function renderTurn(turn, index) {
-  const article = element("article", "turn")
-  const heading = element("div", "turn-heading")
+  const disclosure = element("details", "turn")
+  const heading = element("summary", "turn-heading")
+  const snippet = element("span", "turn-snippet", turnSnippet(turn.user))
+  snippet.dataset.traceSearchExclude = ""
   heading.append(
     element("span", "turn-number", `Turn ${index + 1}`),
+    snippet,
     element("span", `status ${turn.status}`, turn.status),
   )
   if (turn.durationMs)
     heading.append(element("span", "duration", `${turn.durationMs} ms`))
-  article.append(heading)
-  if (turn.user) article.append(block("User", turn.user))
+  const body = element("div", "turn-body")
+  if (turn.user) body.append(block("User", turn.user))
   for (const message of turn.messages) {
-    article.append(
+    body.append(
       block(
         message.phase === "final_answer" ? "Final answer" : "Assistant",
         message.text,
       ),
     )
   }
-  if (turn.error) article.append(block("Error", turn.error))
+  if (turn.error) body.append(block("Error", turn.error))
   if (turn.tools.length) {
     const tools = element("div", "tools")
     tools.append(element("div", "label", `${turn.tools.length} tool calls`))
     for (const tool of turn.tools) tools.append(renderTool(tool))
-    article.append(tools)
+    body.append(tools)
   }
-  return article
+  disclosure.append(heading, body)
+  return disclosure
 }
 
 async function loadSession(id) {

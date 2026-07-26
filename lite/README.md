@@ -4,6 +4,7 @@ A zero-dependency, read-only web viewer for local Codex JSONL sessions.
 
 The parsed view includes turns, nested tool calls, structured web-search results, and a collapsed
 initial-metadata section for session instructions and injected context.
+Turns start collapsed with a one-line user-message preview for quick navigation.
 
 Use the sidebar refresh button to discover new sessions without reloading the current trace.
 `Ctrl+F` (or `Cmd+F`) searches within the open trace, expands matching sections, and supports

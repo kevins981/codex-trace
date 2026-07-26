@@ -80,4 +80,8 @@ test("viewer includes the sidebar session refresh control", async (context) => {
   const searchModule = await fetch(`http://127.0.0.1:${port}/search.js`)
   assert.equal(searchModule.status, 200)
   assert.match(await searchModule.text(), /findOccurrences/)
+
+  const displayModule = await fetch(`http://127.0.0.1:${port}/display.js`)
+  assert.equal(displayModule.status, 200)
+  assert.match(await displayModule.text(), /turnSnippet/)
 })

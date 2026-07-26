@@ -85,7 +85,11 @@ function authorized(request, token) {
 
 function serveAsset(response, pathname, token) {
   const asset = pathname === "/" ? "index.html" : pathname.slice(1)
-  if (!["index.html", "app.js", "search.js", "styles.css"].includes(asset)) {
+  if (
+    !["index.html", "app.js", "display.js", "search.js", "styles.css"].includes(
+      asset,
+    )
+  ) {
     json(response, 404, { error: "Not found" })
     return
   }
